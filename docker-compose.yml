@@ -1,0 +1,156 @@
+name: document-search-platform
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: dsp_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-document_search}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-document_search}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    container_name: dsp_phoenix
+    ports:
+      - "6006:6006"   # UI
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+    volumes:
+      # Without this, every trace is lost on restart.
+      - phoenix_data:/mnt/data
+    environment:
+      - PHOENIX_WORKING_DIR=/mnt/data
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:6006/healthz')\" || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dsp_ollama
+    ports:
+      - "${OLLAMA_PORT:-11435}:11434"
+    volumes:
+      - ollama_storage:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  # Pulls the models the platform needs, then exits. Without this a fresh stack
+  # comes up with an empty Ollama, and every embedding and generation call fails.
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: dsp_ollama_init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        echo "Pulling ${OLLAMA_LLM_MODEL:-llama3.2} ..."
+        ollama pull ${OLLAMA_LLM_MODEL:-llama3.2}
+        echo "Pulling ${OLLAMA_EMBED_MODEL:-nomic-embed-text} ..."
+        ollama pull ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+        echo "Models ready."
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dsp_backend
+    env_file: .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-document_search}
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - PHOENIX_COLLECTOR_ENDPOINT=http://phoenix:6006
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://phoenix:4317
+      - OTEL_SERVICE_NAME=document-search-platform
+      - RAW_DATA_DIR=/app/data/raw
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./app:/app/app
+      - ./data:/app/data
+      - ./prompts:/app/prompts:ro   # edit prompts without rebuilding the image
+    depends_on:
+      db:
+        condition: service_healthy
+      phoenix:
+        condition: service_started
+      ollama-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/v1/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # MCP adapter for OpenClaw and other agent runtimes (Streamable HTTP).
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dsp_mcp
+    env_file: .env
+    environment:
+      - FASTAPI_URL=http://backend:8000
+      - DOCUMENT_SEARCH_API_KEY=${MCP_API_KEY:?set MCP_API_KEY in .env - must be one of the values in API_KEYS}
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8001
+    command: ["python", "-m", "mcp_adapter.server", "--http", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "${MCP_PORT:-8001}:8001"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: dsp_openwebui
+    ports:
+      - "${OPENWEBUI_PORT:-3005}:8080"
+    environment:
+      - OPENAI_API_BASE_URL=http://backend:8000/v1
+      - OPENAI_API_KEY=${MCP_API_KEY:?set MCP_API_KEY in .env - must be one of the values in API_KEYS}
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      - ENABLE_OPENAI_API=true
+      - ENABLE_OLLAMA_API=false
+    volumes:
+      - openwebui_storage:/app/backend/data
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama_storage:
+  openwebui_storage:
+  phoenix_data:

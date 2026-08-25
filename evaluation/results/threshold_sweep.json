@@ -1,0 +1,77 @@
+{
+  "top_k": 8,
+  "rows": [
+    {
+      "threshold": 0.3,
+      "page_recall": 1.0,
+      "page_precision": 0.289,
+      "false_refusals": 0,
+      "noise_leak": 2,
+      "avg_chunks": 8.0
+    },
+    {
+      "threshold": 0.4,
+      "page_recall": 1.0,
+      "page_precision": 0.289,
+      "false_refusals": 0,
+      "noise_leak": 2,
+      "avg_chunks": 8.0
+    },
+    {
+      "threshold": 0.45,
+      "page_recall": 1.0,
+      "page_precision": 0.303,
+      "false_refusals": 0,
+      "noise_leak": 2,
+      "avg_chunks": 7.63
+    },
+    {
+      "threshold": 0.5,
+      "page_recall": 0.947,
+      "page_precision": 0.299,
+      "false_refusals": 1,
+      "noise_leak": 2,
+      "avg_chunks": 7.58
+    },
+    {
+      "threshold": 0.55,
+      "page_recall": 0.947,
+      "page_precision": 0.307,
+      "false_refusals": 1,
+      "noise_leak": 0,
+      "avg_chunks": 7.21
+    },
+    {
+      "threshold": 0.6,
+      "page_recall": 0.947,
+      "page_precision": 0.33,
+      "false_refusals": 1,
+      "noise_leak": 0,
+      "avg_chunks": 5.89
+    },
+    {
+      "threshold": 0.65,
+      "page_recall": 0.737,
+      "page_precision": 0.333,
+      "false_refusals": 5,
+      "noise_leak": 0,
+      "avg_chunks": 3.47
+    },
+    {
+      "threshold": 0.7,
+      "page_recall": 0.474,
+      "page_precision": 0.857,
+      "false_refusals": 10,
+      "noise_leak": 0,
+      "avg_chunks": 0.74
+    }
+  ],
+  "recommended": {
+    "threshold": 0.6,
+    "page_recall": 0.947,
+    "page_precision": 0.33,
+    "false_refusals": 1,
+    "noise_leak": 0,
+    "avg_chunks": 5.89
+  }
+}

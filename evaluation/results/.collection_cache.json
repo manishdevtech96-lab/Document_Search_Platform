@@ -1,0 +1,1030 @@
+[
+  {
+    "id": "q01",
+    "outcome": {
+      "question": "What are the two sources of certificates?",
+      "answer": "The two sources of certificates are:\n\n1. Staff manual upload (Phase 1): \n   (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 2 | section: Two Sources of Certificates (Phase 1 vs Phase 1B))\n\n2. ADP TotalSource API (Phase 1B):\n   (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 16 | section: 6. Phase 1B - ADP TotalSource Sync)",
+      "contexts": [
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "Staff upload their own certs - there is no automatic way to confirm the document is genuine. A supervisor must physically view the PDF and confirm it matches the metadata entered. Only after verified=True does the cert gate trust the certification. In Phase 1B, ADP-synced certs are auto-verified - ADP is the official HR source of truth.",
+        "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+        "In Phase 1B (Q3 2026), ADP TotalSource becomes the source of truth for certifications. The sync service pulls cert data from ADP API Central and writes to staff.certifications with source='adp' and verified=True automatically. | | Phase 1 (now) | Phase 1B (Q3 2026) | |--------------|------------------------|-----------------------------------| | Source | Staff manual upload | ADP TotalSource API | | Verified | Requires supervisor | Auto-verified=True | | source field | 'manual' | 'adp' | | Cert gate | verified must be True | Auto-trusted | | Document | Uploaded PDF by staff | ADP record | | Auth | Manual upload endpoint | Certificate-based ADP API Central | # sync/jobs/sync_adp_certs.py (Phase 1B) async def sync_adp_certifications(): adp_client = ADPClient() # cert-based auth from Supabase Vault adp_certs = await adp_client.get_certifications() for cert in adp_certs: supabase.table('certifications').upsert({ 'employee_id': resolve_employee_id(cert['employee_id']), 'cert_type': cert['certification_type'], 'issuing_body': cert['issuing_organization'], 'expiration_date': cert['expiration_date'], 'status': calculate_status(cert['expiration_date']), 'verified': True, # ADP is source of truth 'source': 'adp', }, on_conflict='employee_id,cert_type').execute()"
+      ],
+      "sources": [
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.7210729219447843
+        },
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.664814789869169
+        },
+        {
+          "node_id": "3489be40-8438-4f61-a6f5-7c8bad130f63",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Why verification is required",
+          "content": "Staff upload their own certs - there is no automatic way to confirm the document is genuine. A supervisor must physically view the PDF and confirm it matches the metadata entered. Only after verified=True does the cert gate trust the certification. In Phase 1B, ADP-synced certs are auto-verified - ADP is the official HR source of truth.",
+          "score": 0.6548728779338117
+        },
+        {
+          "node_id": "8bec2680-85ca-408f-ac3e-22f0275af407",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "8. audit_log written",
+          "content": "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+          "score": 0.6418551544797789
+        },
+        {
+          "node_id": "b6a995c1-d698-4a24-860e-2bd258086624",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 16,
+          "section": "6. Phase 1B - ADP TotalSource Sync",
+          "content": "In Phase 1B (Q3 2026), ADP TotalSource becomes the source of truth for certifications. The sync service pulls cert data from ADP API Central and writes to staff.certifications with source='adp' and verified=True automatically. | | Phase 1 (now) | Phase 1B (Q3 2026) | |--------------|------------------------|-----------------------------------| | Source | Staff manual upload | ADP TotalSource API | | Verified | Requires supervisor | Auto-verified=True | | source field | 'manual' | 'adp' | | Cert gate | verified must be True | Auto-trusted | | Document | Uploaded PDF by staff | ADP record | | Auth | Manual upload endpoint | Certificate-based ADP API Central | # sync/jobs/sync_adp_certs.py (Phase 1B) async def sync_adp_certifications(): adp_client = ADPClient() # cert-based auth from Supabase Vault adp_certs = await adp_client.get_certifications() for cert in adp_certs: supabase.table('certifications').upsert({ 'employee_id': resolve_employee_id(cert['employee_id']), 'cert_type': cert['certification_type'], 'issuing_body': cert['issuing_organization'], 'expiration_date': cert['expiration_date'], 'status': calculate_status(cert['expiration_date']), 'verified': True, # ADP is source of truth 'source': 'adp', }, on_conflict='employee_id,cert_type').execute()",
+          "score": 0.638915398056243
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "e17104d0595c5c3c2dbb35a330f1c32d",
+      "latency_ms": 11241,
+      "error": null
+    }
+  },
+  {
+    "id": "q02",
+    "outcome": {
+      "question": "How many days before expiry does a certification become 'expiring'?",
+      "answer": "According to [Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 7 | section: Status calculation logic], a certification becomes 'expiring' when there are 30 days or less until expiry.\n\nSources: Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 14; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 7; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 3; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 11; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 5",
+      "contexts": [
+        "All cert data is validated by Pydantic before it touches the database. Invalid data is rejected at the API layer before any DB write. # app/schemas/certification.py class CertificationCreate(BaseModel): employee_id: UUID cert_type: CertType # enum: LG, SWLG, CPR, CPRI, LGI, WSI, FA issuing_body: Optional[str] cert_date: Optional[date] expiration_date: Optional[date] document_url: Optional[str] source: str = 'manual' class CertificationOut(CertificationCreate): id: UUID status: CertStatus # auto-calculated verified: bool reviewed_by: Optional[UUID] created_at: datetime @computed_field @property def days_until_expiry(self) -> Optional[int]: if self.expiration_date: return (self.expiration_date - date.today()).days return None",
+        "days_left = expiration_date - today days_left < 0 fi status = 'expired' days_left <= 30 fi status = 'expiring' (30-day warning per PRD Section 3.3.4) days_left > 30 fi status = 'valid' If status changed to 'expiring' or 'expired' fi supervisor alert ticket created # sync/jobs/sync_certs.py EXPIRY_WARNING_DAYS = 30 async def recalculate_cert_statuses(): today = date.today() certs = supabase.table('certifications').select('*').execute().data for cert in certs: expiry = date.fromisoformat(cert['expiration_date']) days_left = (expiry - today).days if days_left < 0: new_status = 'expired' elif days_left <= 30: new_status = 'expiring' else: new_status = 'valid' if cert['status'] != new_status: # only update if changed update_cert_status(cert['id'], new_status) if new_status in ['expiring', 'expired']: await notify_supervisor(cert, days_left)",
+        "| Status | Meaning | days_until_expiry | Cert Gate Trusts? | |----------|-----------------------------|---------------------|------------------------| | valid | Current and verified | > 30 days | Yes - if verified=True | | expiring | Expires within 30 days | 0-30 days | Yes - if verified=True | | expired | Past expiration date | < 0 days | No - always blocked | | pending | Uploaded, awaiting review | Any | No - verified=False | | missing | No cert on file or rejected | - | No - always blocked |",
+        "| Check | Condition | Result if Fails | |-----------------|-------------------------------------|-------------------| | 1. Cert exists | cert record in staff.certifications | Missing - blocked | | 2. Status valid | status in {valid, expiring} | Expired - blocked | | 3. Verified | verified = True | Pending - blocked | | 4. Not expired | expiration_date >= today | Expired - blocked | # app/core/cert_gate.py def check_cert_gate(employee_id: str, role_code: str) -> dict: required_certs = get_required_certs(role_code) # e.g. ['LG', 'CPR'] for 004 valid_certs = { c['cert_type'] for c in fetch_certs(employee_id) if c['status'] in ['valid', 'expiring'] and c['verified'] == True } for required in required_certs: if required not in valid_certs: _log_cert_block(employee_id, role_code, required) raise HTTPException(status_code=422, detail= f'Cannot assign - {name} has {required} expired' f' since {expiry_date}. Update cert before assignment.' ) return {'allowed': True}",
+        "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert."
+      ],
+      "sources": [
+        {
+          "node_id": "3d0399dd-fee9-4063-a39a-567c23d78a8f",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 14,
+          "section": "5. Pydantic Schema Validation",
+          "content": "All cert data is validated by Pydantic before it touches the database. Invalid data is rejected at the API layer before any DB write. # app/schemas/certification.py class CertificationCreate(BaseModel): employee_id: UUID cert_type: CertType # enum: LG, SWLG, CPR, CPRI, LGI, WSI, FA issuing_body: Optional[str] cert_date: Optional[date] expiration_date: Optional[date] document_url: Optional[str] source: str = 'manual' class CertificationOut(CertificationCreate): id: UUID status: CertStatus # auto-calculated verified: bool reviewed_by: Optional[UUID] created_at: datetime @computed_field @property def days_until_expiry(self) -> Optional[int]: if self.expiration_date: return (self.expiration_date - date.today()).days return None",
+          "score": 0.6682599580937951
+        },
+        {
+          "node_id": "dff2f695-bf04-489d-a652-927e81dc57e4",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 7,
+          "section": "Status calculation logic",
+          "content": "days_left = expiration_date - today days_left < 0 fi status = 'expired' days_left <= 30 fi status = 'expiring' (30-day warning per PRD Section 3.3.4) days_left > 30 fi status = 'valid' If status changed to 'expiring' or 'expired' fi supervisor alert ticket created # sync/jobs/sync_certs.py EXPIRY_WARNING_DAYS = 30 async def recalculate_cert_statuses(): today = date.today() certs = supabase.table('certifications').select('*').execute().data for cert in certs: expiry = date.fromisoformat(cert['expiration_date']) days_left = (expiry - today).days if days_left < 0: new_status = 'expired' elif days_left <= 30: new_status = 'expiring' else: new_status = 'valid' if cert['status'] != new_status: # only update if changed update_cert_status(cert['id'], new_status) if new_status in ['expiring', 'expired']: await notify_supervisor(cert, days_left)",
+          "score": 0.7250160954887868
+        },
+        {
+          "node_id": "f0a16e4a-1911-445b-b06d-5ed023ce1189",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 3,
+          "section": "Status Values Explained",
+          "content": "| Status | Meaning | days_until_expiry | Cert Gate Trusts? | |----------|-----------------------------|---------------------|------------------------| | valid | Current and verified | > 30 days | Yes - if verified=True | | expiring | Expires within 30 days | 0-30 days | Yes - if verified=True | | expired | Past expiration date | < 0 days | No - always blocked | | pending | Uploaded, awaiting review | Any | No - verified=False | | missing | No cert on file or rejected | - | No - always blocked |",
+          "score": 0.6803607713423795
+        },
+        {
+          "node_id": "ea7ff93e-87af-4d76-b26a-e4e3f31e9ca9",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 11,
+          "section": "What check_cert_gate() Checks",
+          "content": "| Check | Condition | Result if Fails | |-----------------|-------------------------------------|-------------------| | 1. Cert exists | cert record in staff.certifications | Missing - blocked | | 2. Status valid | status in {valid, expiring} | Expired - blocked | | 3. Verified | verified = True | Pending - blocked | | 4. Not expired | expiration_date >= today | Expired - blocked | # app/core/cert_gate.py def check_cert_gate(employee_id: str, role_code: str) -> dict: required_certs = get_required_certs(role_code) # e.g. ['LG', 'CPR'] for 004 valid_certs = { c['cert_type'] for c in fetch_certs(employee_id) if c['status'] in ['valid', 'expiring'] and c['verified'] == True } for required in required_certs: if required not in valid_certs: _log_cert_block(employee_id, role_code, required) raise HTTPException(status_code=422, detail= f'Cannot assign - {name} has {required} expired' f' since {expiry_date}. Update cert before assignment.' ) return {'allowed': True}",
+          "score": 0.6447630967694253
+        },
+        {
+          "node_id": "254f8cf9-31f0-4eae-b8e6-6e56cc9ea3a8",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "Phase 1 - Staff Uploads Certificate",
+          "content": "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert.",
+          "score": 0.6939472118098869
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "b07e33af3c43c3af8fc00b82c5dad449",
+      "latency_ms": 6991,
+      "error": null
+    }
+  },
+  {
+    "id": "q03",
+    "outcome": {
+      "question": "What certifications does a Lifeguard need?",
+      "answer": "According to the document context, a Lifeguard needs to hold certifications of \"LG\" and \"CPR\".\n\nSources: Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 4; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 5; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 12; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9",
+      "contexts": [
+        "The cert_rules.py file defines which certifications are required for each position role_code. These rules are checked by the cert gate before every shift assignment. | role_code | Position Name | Required Certifications | |-------------|----------------------|---------------------------| | 004 | Lifeguard | LG + CPR | | 005 | Shallow Water LG | SWLG + CPR | | 010 | CPR Instructor | CPRI | | 011 | Lifeguard Instructor | LGI + CPR | | 012 | Swim Instructor | WSI | # app/core/cert_rules.py CERT_REQUIREMENTS = { \"004\": [\"LG\", \"CPR\"], # Lifeguard \"005\": [\"SWLG\", \"CPR\"], # Shallow Water LG \"010\": [\"CPRI\"], # CPR Instructor \"011\": [\"LGI\", \"CPR\"], # LG Instructor \"012\": [\"WSI\"], # Swim Instructor } def get_required_certs(role_code: str) -> list: return CERT_REQUIREMENTS.get(role_code, [])",
+        "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+        "Supervisor tries to assign Jamie (role_code=004 Lifeguard) to a shift on May 20. | Jamie's cert | Status | Verified | Gate result | |----------------|----------|------------|--------------------------------| | LG | valid | True | PASS | | CPR | valid | True | PASS - just approved by Sarah | | First Aid | expired | True | PASS - FA not required for 004 |",
+        "Staff upload their own certs - there is no automatic way to confirm the document is genuine. A supervisor must physically view the PDF and confirm it matches the metadata entered. Only after verified=True does the cert gate trust the certification. In Phase 1B, ADP-synced certs are auto-verified - ADP is the official HR source of truth.",
+        "Sees cert status badges: LG (valid), CPR (expiring in 25 days), First Aid (expired)."
+      ],
+      "sources": [
+        {
+          "node_id": "70583135-193f-45eb-ab34-c974135921ad",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 4,
+          "section": "3. Cert Requirements Per Role",
+          "content": "The cert_rules.py file defines which certifications are required for each position role_code. These rules are checked by the cert gate before every shift assignment. | role_code | Position Name | Required Certifications | |-------------|----------------------|---------------------------| | 004 | Lifeguard | LG + CPR | | 005 | Shallow Water LG | SWLG + CPR | | 010 | CPR Instructor | CPRI | | 011 | Lifeguard Instructor | LGI + CPR | | 012 | Swim Instructor | WSI | # app/core/cert_rules.py CERT_REQUIREMENTS = { \"004\": [\"LG\", \"CPR\"], # Lifeguard \"005\": [\"SWLG\", \"CPR\"], # Shallow Water LG \"010\": [\"CPRI\"], # CPR Instructor \"011\": [\"LGI\", \"CPR\"], # LG Instructor \"012\": [\"WSI\"], # Swim Instructor } def get_required_certs(role_code: str) -> list: return CERT_REQUIREMENTS.get(role_code, [])",
+          "score": 0.7222832010815735
+        },
+        {
+          "node_id": "8bec2680-85ca-408f-ac3e-22f0275af407",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "8. audit_log written",
+          "content": "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+          "score": 0.6495802371943432
+        },
+        {
+          "node_id": "c32e8deb-6248-43a0-a880-99685d37c976",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 12,
+          "section": "Example - Jamie's Full Cert Gate Scenario",
+          "content": "Supervisor tries to assign Jamie (role_code=004 Lifeguard) to a shift on May 20. | Jamie's cert | Status | Verified | Gate result | |----------------|----------|------------|--------------------------------| | LG | valid | True | PASS | | CPR | valid | True | PASS - just approved by Sarah | | First Aid | expired | True | PASS - FA not required for 004 |",
+          "score": 0.6738390728139336
+        },
+        {
+          "node_id": "3489be40-8438-4f61-a6f5-7c8bad130f63",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Why verification is required",
+          "content": "Staff upload their own certs - there is no automatic way to confirm the document is genuine. A supervisor must physically view the PDF and confirm it matches the metadata entered. Only after verified=True does the cert gate trust the certification. In Phase 1B, ADP-synced certs are auto-verified - ADP is the official HR source of truth.",
+          "score": 0.6503961144461962
+        },
+        {
+          "node_id": "e3af8d0d-deb8-4bdb-9591-ca93d0005f08",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "1. Jamie opens My Profile fi Certifications tab",
+          "content": "Sees cert status badges: LG (valid), CPR (expiring in 25 days), First Aid (expired).",
+          "score": 0.6896586932003356
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "0f8c3fe3b4d2d474d5e6d6c2bea52e80",
+      "latency_ms": 4821,
+      "error": null
+    }
+  },
+  {
+    "id": "q04",
+    "outcome": {
+      "question": "What are the possible status values for a certification?",
+      "answer": "The possible status values for a certification are not explicitly stated in the provided context. However, based on the information given, we can infer some status values:\n\n* 'valid' (as seen in the cert status badges)\n* 'missing'\n* 'verified=False' (until a supervisor reviews it)\n\nI could not find sufficient document evidence to answer your question.\n\nSources: Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 5; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 7",
+      "contexts": [
+        "event_type='cert_verified', actor_type='coordinator', actor_id='sarah-uuid' # app/api/routes/certifications.py @router.patch('/certifications/{cert_id}/verify') async def verify_certification( cert_id: str, approved: bool, current_user: CurrentUser = Depends(require_supervisor) ): supabase.table('certifications').update({ 'verified': approved, 'reviewed_by': current_user.user_id, 'reviewed_at': datetime.now().isoformat(), 'status': cert['status'] if approved else 'missing' }).eq('id', cert_id).execute()",
+        "days_left = (2028-05-01 - today).days = 730 fi status = 'valid'",
+        "A cron job runs every midnight via APScheduler. It recalculates the status of every cert in the database and fires supervisor alerts when status changes.",
+        "Sees cert status badges: LG (valid), CPR (expiring in 25 days), First Aid (expired).",
+        "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real."
+      ],
+      "sources": [
+        {
+          "node_id": "3f3a8f68-aec3-441e-b37d-a96f34c46c05",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "6. audit_log written",
+          "content": "event_type='cert_verified', actor_type='coordinator', actor_id='sarah-uuid' # app/api/routes/certifications.py @router.patch('/certifications/{cert_id}/verify') async def verify_certification( cert_id: str, approved: bool, current_user: CurrentUser = Depends(require_supervisor) ): supabase.table('certifications').update({ 'verified': approved, 'reviewed_by': current_user.user_id, 'reviewed_at': datetime.now().isoformat(), 'status': cert['status'] if approved else 'missing' }).eq('id', cert_id).execute()",
+          "score": 0.6627064124980153
+        },
+        {
+          "node_id": "30b4b29e-dd31-44ad-9aad-5f4c440af1b7",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "6. Status auto-calculated",
+          "content": "days_left = (2028-05-01 - today).days = 730 fi status = 'valid'",
+          "score": 0.6773523313244227
+        },
+        {
+          "node_id": "7a46c3a6-1e9c-479f-a80c-2c33c98323cc",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 7,
+          "section": "Phase 2 - Daily Cert Status Recalculation (Sync Service)",
+          "content": "A cron job runs every midnight via APScheduler. It recalculates the status of every cert in the database and fires supervisor alerts when status changes.",
+          "score": 0.6720955767603718
+        },
+        {
+          "node_id": "e3af8d0d-deb8-4bdb-9591-ca93d0005f08",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "1. Jamie opens My Profile fi Certifications tab",
+          "content": "Sees cert status badges: LG (valid), CPR (expiring in 25 days), First Aid (expired).",
+          "score": 0.6644818967164267
+        },
+        {
+          "node_id": "c0be440f-31e8-491b-ab6e-76a4291c63cd",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Phase 3 - Supervisor Reviews and Verifies",
+          "content": "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+          "score": 0.6630129596954705
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "3c52cd51241659363dd9d6994a31271f",
+      "latency_ms": 17364,
+      "error": null
+    }
+  },
+  {
+    "id": "q05",
+    "outcome": {
+      "question": "Who has to approve a certificate that an employee uploaded themselves?",
+      "answer": "According to section 3 - Verification (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: Phase 3 - Supervisor Reviews and Verifies), a supervisor must approve a certificate that an employee uploaded themselves. This is done by clicking the \"Approve\" button on the certification page (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: 4. Sarah clicks Approve).",
+      "contexts": [
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+        "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+        "PATCH /certifications/{cert_id}/verify body: {approved: true}",
+        "event_type='cert_verified', actor_type='coordinator', actor_id='sarah-uuid' # app/api/routes/certifications.py @router.patch('/certifications/{cert_id}/verify') async def verify_certification( cert_id: str, approved: bool, current_user: CurrentUser = Depends(require_supervisor) ): supabase.table('certifications').update({ 'verified': approved, 'reviewed_by': current_user.user_id, 'reviewed_at': datetime.now().isoformat(), 'status': cert['status'] if approved else 'missing' }).eq('id', cert_id).execute()"
+      ],
+      "sources": [
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.6242869830559238
+        },
+        {
+          "node_id": "8bec2680-85ca-408f-ac3e-22f0275af407",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "8. audit_log written",
+          "content": "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+          "score": 0.6414180330265256
+        },
+        {
+          "node_id": "c0be440f-31e8-491b-ab6e-76a4291c63cd",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Phase 3 - Supervisor Reviews and Verifies",
+          "content": "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+          "score": 0.6477676545535046
+        },
+        {
+          "node_id": "4b72f46b-0bfe-4f31-9ae7-80124069021d",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "4. Sarah clicks Approve",
+          "content": "PATCH /certifications/{cert_id}/verify body: {approved: true}",
+          "score": 0.6347397755009098
+        },
+        {
+          "node_id": "3f3a8f68-aec3-441e-b37d-a96f34c46c05",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "6. audit_log written",
+          "content": "event_type='cert_verified', actor_type='coordinator', actor_id='sarah-uuid' # app/api/routes/certifications.py @router.patch('/certifications/{cert_id}/verify') async def verify_certification( cert_id: str, approved: bool, current_user: CurrentUser = Depends(require_supervisor) ): supabase.table('certifications').update({ 'verified': approved, 'reviewed_by': current_user.user_id, 'reviewed_at': datetime.now().isoformat(), 'status': cert['status'] if approved else 'missing' }).eq('id', cert_id).execute()",
+          "score": 0.6276192455633586
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "1078e81ab414450f29a81eac73544650",
+      "latency_ms": 10325,
+      "error": null
+    }
+  },
+  {
+    "id": "q06",
+    "outcome": {
+      "question": "Why is human verification needed at all?",
+      "answer": "Human verification is needed because staff upload their own certificates, and there is no automatic way to confirm the document's genuineness (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: Why verification is required). A supervisor must physically view the PDF and confirm it matches the metadata entered before the cert gate can trust the certification (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: Phase 3 - Supervisor Reviews and Verifies). This process ensures that only genuine certificates are accepted into the system.",
+      "contexts": [
+        "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+        "Staff upload their own certs - there is no automatic way to confirm the document is genuine. A supervisor must physically view the PDF and confirm it matches the metadata entered. Only after verified=True does the cert gate trust the certification. In Phase 1B, ADP-synced certs are auto-verified - ADP is the official HR source of truth."
+      ],
+      "sources": [
+        {
+          "node_id": "c0be440f-31e8-491b-ab6e-76a4291c63cd",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Phase 3 - Supervisor Reviews and Verifies",
+          "content": "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+          "score": 0.6179112021605675
+        },
+        {
+          "node_id": "3489be40-8438-4f61-a6f5-7c8bad130f63",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Why verification is required",
+          "content": "Staff upload their own certs - there is no automatic way to confirm the document is genuine. A supervisor must physically view the PDF and confirm it matches the metadata entered. Only after verified=True does the cert gate trust the certification. In Phase 1B, ADP-synced certs are auto-verified - ADP is the official HR source of truth.",
+          "score": 0.6729516960555975
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "3e2fc0b1fb9d6d163710ff5c35412824",
+      "latency_ms": 17591,
+      "error": null
+    }
+  },
+  {
+    "id": "q07",
+    "outcome": {
+      "question": "How often does the certificate status recalculation run?",
+      "answer": "The certificate status recalculation runs daily at midnight via APScheduler. (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 7 | section: Phase 2 - Daily Cert Status Recalculation (Sync Service))",
+      "contexts": [
+        "A cron job runs every midnight via APScheduler. It recalculates the status of every cert in the database and fires supervisor alerts when status changes.",
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data."
+      ],
+      "sources": [
+        {
+          "node_id": "7a46c3a6-1e9c-479f-a80c-2c33c98323cc",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 7,
+          "section": "Phase 2 - Daily Cert Status Recalculation (Sync Service)",
+          "content": "A cron job runs every midnight via APScheduler. It recalculates the status of every cert in the database and fires supervisor alerts when status changes.",
+          "score": 0.6918652447502933
+        },
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.6002247989646802
+        },
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.6040561031253682
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "fd0aa0feece58e9d8d95210d56c99c48",
+      "latency_ms": 17222,
+      "error": null
+    }
+  },
+  {
+    "id": "q08",
+    "outcome": {
+      "question": "What HTTP status code is returned when the cert gate blocks an assignment?",
+      "answer": "When the cert gate blocks an assignment, an HTTP status code of 422 is returned. (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 11)",
+      "contexts": [
+        "| Check | Condition | Result if Fails | |-----------------|-------------------------------------|-------------------| | 1. Cert exists | cert record in staff.certifications | Missing - blocked | | 2. Status valid | status in {valid, expiring} | Expired - blocked | | 3. Verified | verified = True | Pending - blocked | | 4. Not expired | expiration_date >= today | Expired - blocked | # app/core/cert_gate.py def check_cert_gate(employee_id: str, role_code: str) -> dict: required_certs = get_required_certs(role_code) # e.g. ['LG', 'CPR'] for 004 valid_certs = { c['cert_type'] for c in fetch_certs(employee_id) if c['status'] in ['valid', 'expiring'] and c['verified'] == True } for required in required_certs: if required not in valid_certs: _log_cert_block(employee_id, role_code, required) raise HTTPException(status_code=422, detail= f'Cannot assign - {name} has {required} expired' f' since {expiry_date}. Update cert before assignment.' ) return {'allowed': True}",
+        "Point 1: Dashboard UI - assignment button disabled if cert gate would block. Point 2: Backend API - check_cert_gate() raises HTTP 422 even if UI is bypassed. Both points operate independently - if one fails, the other still blocks. Every blocked attempt is written to audit_log with exact reason and timestamp.",
+        "Error: 'Cannot assign - Marcus Lee has LG cert expired since 2025-09-14. Update cert before assignment.' audit_log: event_type='cert_gate_block', payload includes role_code, cert_type, reason. Supervisor sees exact error on dashboard with expiry date. Action: Supervisor messages Marcus via compliance screen to upload new LG cert.",
+        "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+        "| Status | Meaning | days_until_expiry | Cert Gate Trusts? | |----------|-----------------------------|---------------------|------------------------| | valid | Current and verified | > 30 days | Yes - if verified=True | | expiring | Expires within 30 days | 0-30 days | Yes - if verified=True | | expired | Past expiration date | < 0 days | No - always blocked | | pending | Uploaded, awaiting review | Any | No - verified=False | | missing | No cert on file or rejected | - | No - always blocked |"
+      ],
+      "sources": [
+        {
+          "node_id": "ea7ff93e-87af-4d76-b26a-e4e3f31e9ca9",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 11,
+          "section": "What check_cert_gate() Checks",
+          "content": "| Check | Condition | Result if Fails | |-----------------|-------------------------------------|-------------------| | 1. Cert exists | cert record in staff.certifications | Missing - blocked | | 2. Status valid | status in {valid, expiring} | Expired - blocked | | 3. Verified | verified = True | Pending - blocked | | 4. Not expired | expiration_date >= today | Expired - blocked | # app/core/cert_gate.py def check_cert_gate(employee_id: str, role_code: str) -> dict: required_certs = get_required_certs(role_code) # e.g. ['LG', 'CPR'] for 004 valid_certs = { c['cert_type'] for c in fetch_certs(employee_id) if c['status'] in ['valid', 'expiring'] and c['verified'] == True } for required in required_certs: if required not in valid_certs: _log_cert_block(employee_id, role_code, required) raise HTTPException(status_code=422, detail= f'Cannot assign - {name} has {required} expired' f' since {expiry_date}. Update cert before assignment.' ) return {'allowed': True}",
+          "score": 0.6973018826662979
+        },
+        {
+          "node_id": "408f1cd8-449b-4b06-92a5-576f5c30addf",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 11,
+          "section": "CRITICAL - Two independent enforcement points (PRD Section 3.3.6)",
+          "content": "Point 1: Dashboard UI - assignment button disabled if cert gate would block. Point 2: Backend API - check_cert_gate() raises HTTP 422 even if UI is bypassed. Both points operate independently - if one fails, the other still blocks. Every blocked attempt is written to audit_log with exact reason and timestamp.",
+          "score": 0.6772374980587863
+        },
+        {
+          "node_id": "04445ad3-bb49-466a-87b1-243189f5e494",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 13,
+          "section": "Result: BLOCKED - HTTP 422 returned",
+          "content": "Error: 'Cannot assign - Marcus Lee has LG cert expired since 2025-09-14. Update cert before assignment.' audit_log: event_type='cert_gate_block', payload includes role_code, cert_type, reason. Supervisor sees exact error on dashboard with expiry date. Action: Supervisor messages Marcus via compliance screen to upload new LG cert.",
+          "score": 0.6619356283065506
+        },
+        {
+          "node_id": "c0be440f-31e8-491b-ab6e-76a4291c63cd",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Phase 3 - Supervisor Reviews and Verifies",
+          "content": "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+          "score": 0.640458770017042
+        },
+        {
+          "node_id": "f0a16e4a-1911-445b-b06d-5ed023ce1189",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 3,
+          "section": "Status Values Explained",
+          "content": "| Status | Meaning | days_until_expiry | Cert Gate Trusts? | |----------|-----------------------------|---------------------|------------------------| | valid | Current and verified | > 30 days | Yes - if verified=True | | expiring | Expires within 30 days | 0-30 days | Yes - if verified=True | | expired | Past expiration date | < 0 days | No - always blocked | | pending | Uploaded, awaiting review | Any | No - verified=False | | missing | No cert on file or rejected | - | No - always blocked |",
+          "score": 0.6260056122538628
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "ca0e11d9a245d8d4a6c2aa8fbb06165c",
+      "latency_ms": 6251,
+      "error": null
+    }
+  },
+  {
+    "id": "q09",
+    "outcome": {
+      "question": "How many independent enforcement points does the cert gate have?",
+      "answer": "The cert gate has two independent enforcement points: (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 11 | section: CRITICAL).",
+      "contexts": [
+        "Point 1: Dashboard UI - assignment button disabled if cert gate would block. Point 2: Backend API - check_cert_gate() raises HTTP 422 even if UI is bypassed. Both points operate independently - if one fails, the other still blocks. Every blocked attempt is written to audit_log with exact reason and timestamp."
+      ],
+      "sources": [
+        {
+          "node_id": "408f1cd8-449b-4b06-92a5-576f5c30addf",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 11,
+          "section": "CRITICAL - Two independent enforcement points (PRD Section 3.3.6)",
+          "content": "Point 1: Dashboard UI - assignment button disabled if cert gate would block. Point 2: Backend API - check_cert_gate() raises HTTP 422 even if UI is bypassed. Both points operate independently - if one fails, the other still blocks. Every blocked attempt is written to audit_log with exact reason and timestamp.",
+          "score": 0.6937047363988988
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "171c6cd222ccb995a809de9d44434301",
+      "latency_ms": 11275,
+      "error": null
+    }
+  },
+  {
+    "id": "q10",
+    "outcome": {
+      "question": "Which table stores certificate data?",
+      "answer": "The staff.certifications table stores certificate data. (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 3 | section: 2. Database Schema - staff.certifications) \n\nI could not find sufficient document evidence to answer your question about which specific columns store the different types of certification data.",
+      "contexts": [
+        "All certificate data lives in the staff.certifications table in Supabase. This table is Swan-owned - no external system (WIW, ADP Phase 1) writes to it directly. | Column | Type | Nullable | Default | Description | |-----------------|--------------|------------|-------------------|--------------------------------------------| | id | UUID | No | gen_random_uuid() | Primary key | | employee_id | UUID | No | - | FK fi staff.employees(id) | | cert_type | VARCHAR(20) | No | - | LG, SWLG, CPR, CPRI, LGI, WSI, FA | | issuing_body | VARCHAR(100) | Yes | - | ARC, Ellis/StarGuard, AHA, Focus Health | | cert_date | DATE | Yes | - | Date certification was issued | | expiration_date | DATE | Yes | - | When it expires - drives status calc | | status | VARCHAR(20) | No | 'pending' | pending, valid, expiring, expired, missing | | verified | BOOLEAN | No | false | Supervisor approved - gates cert trust | | document_url | TEXT | Yes | - | Supabase Storage URL of cert PDF | | reviewed_by | UUID | Yes | - | FK fi employees(id) - supervisor | | reviewed_at | TIMESTAMPTZ | Yes | - | When supervisor reviewed | | source | VARCHAR(20) | No | 'manual' | manual (Phase 1) or adp (Phase 1B) | | created_at | TIMESTAMPTZ | No | NOW() | Record creation timestamp | | updated_at | TIMESTAMPTZ | No | NOW() | Last update timestamp |",
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert."
+      ],
+      "sources": [
+        {
+          "node_id": "2e0e83cf-ca4d-4fe7-8917-0f2c0427d502",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 3,
+          "section": "2. Database Schema - staff.certifications",
+          "content": "All certificate data lives in the staff.certifications table in Supabase. This table is Swan-owned - no external system (WIW, ADP Phase 1) writes to it directly. | Column | Type | Nullable | Default | Description | |-----------------|--------------|------------|-------------------|--------------------------------------------| | id | UUID | No | gen_random_uuid() | Primary key | | employee_id | UUID | No | - | FK fi staff.employees(id) | | cert_type | VARCHAR(20) | No | - | LG, SWLG, CPR, CPRI, LGI, WSI, FA | | issuing_body | VARCHAR(100) | Yes | - | ARC, Ellis/StarGuard, AHA, Focus Health | | cert_date | DATE | Yes | - | Date certification was issued | | expiration_date | DATE | Yes | - | When it expires - drives status calc | | status | VARCHAR(20) | No | 'pending' | pending, valid, expiring, expired, missing | | verified | BOOLEAN | No | false | Supervisor approved - gates cert trust | | document_url | TEXT | Yes | - | Supabase Storage URL of cert PDF | | reviewed_by | UUID | Yes | - | FK fi employees(id) - supervisor | | reviewed_at | TIMESTAMPTZ | Yes | - | When supervisor reviewed | | source | VARCHAR(20) | No | 'manual' | manual (Phase 1) or adp (Phase 1B) | | created_at | TIMESTAMPTZ | No | NOW() | Record creation timestamp | | updated_at | TIMESTAMPTZ | No | NOW() | Last update timestamp |",
+          "score": 0.6418117373662934
+        },
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.6090829838415577
+        },
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.6039710156969497
+        },
+        {
+          "node_id": "254f8cf9-31f0-4eae-b8e6-6e56cc9ea3a8",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "Phase 1 - Staff Uploads Certificate",
+          "content": "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert.",
+          "score": 0.6085885970871697
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "da029962b8cbc7fb2a8fbaded4131406",
+      "latency_ms": 9506,
+      "error": null
+    }
+  },
+  {
+    "id": "q11",
+    "outcome": {
+      "question": "Does the scheduling tool hold copies of the certificates?",
+      "answer": "I could not find sufficient document evidence to answer your question.",
+      "contexts": [],
+      "sources": [],
+      "status": "INSUFFICIENT_EVIDENCE",
+      "engine": "deterministic",
+      "trace_id": "696cc4b48fb67ba0b8dfb2456d3d03ec",
+      "latency_ms": 2570,
+      "error": null
+    }
+  },
+  {
+    "id": "q12",
+    "outcome": {
+      "question": "What is logged when a supervisor approves a certificate?",
+      "answer": "When a supervisor approves a certificate, the event_type='cert_verified' is logged in the audit_log (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: 6). The 'verified' field of the certification is updated to True and the 'reviewed_by' field is set to the supervisor's user ID, along with the current date and time (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: 6).",
+      "contexts": [
+        "status='valid', verified=False. NOT trusted by cert gate yet - needs supervisor approval.",
+        "Error: 'Cannot assign - Marcus Lee has LG cert expired since 2025-09-14. Update cert before assignment.' audit_log: event_type='cert_gate_block', payload includes role_code, cert_type, reason. Supervisor sees exact error on dashboard with expiry date. Action: Supervisor messages Marcus via compliance screen to upload new LG cert.",
+        "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+        "event_type='cert_verified', actor_type='coordinator', actor_id='sarah-uuid' # app/api/routes/certifications.py @router.patch('/certifications/{cert_id}/verify') async def verify_certification( cert_id: str, approved: bool, current_user: CurrentUser = Depends(require_supervisor) ): supabase.table('certifications').update({ 'verified': approved, 'reviewed_by': current_user.user_id, 'reviewed_at': datetime.now().isoformat(), 'status': cert['status'] if approved else 'missing' }).eq('id', cert_id).execute()",
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data."
+      ],
+      "sources": [
+        {
+          "node_id": "e7ba2392-0f9b-407b-b67e-bfee3849150c",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "7. staff.certifications row inserted",
+          "content": "status='valid', verified=False. NOT trusted by cert gate yet - needs supervisor approval.",
+          "score": 0.6280658259705667
+        },
+        {
+          "node_id": "04445ad3-bb49-466a-87b1-243189f5e494",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 13,
+          "section": "Result: BLOCKED - HTTP 422 returned",
+          "content": "Error: 'Cannot assign - Marcus Lee has LG cert expired since 2025-09-14. Update cert before assignment.' audit_log: event_type='cert_gate_block', payload includes role_code, cert_type, reason. Supervisor sees exact error on dashboard with expiry date. Action: Supervisor messages Marcus via compliance screen to upload new LG cert.",
+          "score": 0.6006375431255522
+        },
+        {
+          "node_id": "c0be440f-31e8-491b-ab6e-76a4291c63cd",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Phase 3 - Supervisor Reviews and Verifies",
+          "content": "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+          "score": 0.635339958552101
+        },
+        {
+          "node_id": "3f3a8f68-aec3-441e-b37d-a96f34c46c05",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "6. audit_log written",
+          "content": "event_type='cert_verified', actor_type='coordinator', actor_id='sarah-uuid' # app/api/routes/certifications.py @router.patch('/certifications/{cert_id}/verify') async def verify_certification( cert_id: str, approved: bool, current_user: CurrentUser = Depends(require_supervisor) ): supabase.table('certifications').update({ 'verified': approved, 'reviewed_by': current_user.user_id, 'reviewed_at': datetime.now().isoformat(), 'status': cert['status'] if approved else 'missing' }).eq('id', cert_id).execute()",
+          "score": 0.631870426812148
+        },
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.6233347127839166
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "63c77011b9edfd0eb5eda7b5835125ac",
+      "latency_ms": 31222,
+      "error": null
+    }
+  },
+  {
+    "id": "q13",
+    "outcome": {
+      "question": "What checks does the cert gate perform before an assignment?",
+      "answer": "The cert gate performs the following checks before an assignment:\n\n1. It checks if a certification exists in the staff.certifications record.\n2. If the status of the certification is valid or expiring, it checks if the verification status is True.\n3. It checks if the expiration date of the certification is not expired.\n\nIf any of these conditions fail, the cert gate blocks the assignment and returns an HTTP 422 error with a reason message indicating that the certification has expired and needs to be updated before assignment.\n\nSources: Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 11; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 2; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 13",
+      "contexts": [
+        "| Check | Condition | Result if Fails | |-----------------|-------------------------------------|-------------------| | 1. Cert exists | cert record in staff.certifications | Missing - blocked | | 2. Status valid | status in {valid, expiring} | Expired - blocked | | 3. Verified | verified = True | Pending - blocked | | 4. Not expired | expiration_date >= today | Expired - blocked | # app/core/cert_gate.py def check_cert_gate(employee_id: str, role_code: str) -> dict: required_certs = get_required_certs(role_code) # e.g. ['LG', 'CPR'] for 004 valid_certs = { c['cert_type'] for c in fetch_certs(employee_id) if c['status'] in ['valid', 'expiring'] and c['verified'] == True } for required in required_certs: if required not in valid_certs: _log_cert_block(employee_id, role_code, required) raise HTTPException(status_code=422, detail= f'Cannot assign - {name} has {required} expired' f' since {expiry_date}. Update cert before assignment.' ) return {'allowed': True}",
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+        "Error: 'Cannot assign - Marcus Lee has LG cert expired since 2025-09-14. Update cert before assignment.' audit_log: event_type='cert_gate_block', payload includes role_code, cert_type, reason. Supervisor sees exact error on dashboard with expiry date. Action: Supervisor messages Marcus via compliance screen to upload new LG cert.",
+        "Point 1: Dashboard UI - assignment button disabled if cert gate would block. Point 2: Backend API - check_cert_gate() raises HTTP 422 even if UI is bypassed. Both points operate independently - if one fails, the other still blocks. Every blocked attempt is written to audit_log with exact reason and timestamp."
+      ],
+      "sources": [
+        {
+          "node_id": "ea7ff93e-87af-4d76-b26a-e4e3f31e9ca9",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 11,
+          "section": "What check_cert_gate() Checks",
+          "content": "| Check | Condition | Result if Fails | |-----------------|-------------------------------------|-------------------| | 1. Cert exists | cert record in staff.certifications | Missing - blocked | | 2. Status valid | status in {valid, expiring} | Expired - blocked | | 3. Verified | verified = True | Pending - blocked | | 4. Not expired | expiration_date >= today | Expired - blocked | # app/core/cert_gate.py def check_cert_gate(employee_id: str, role_code: str) -> dict: required_certs = get_required_certs(role_code) # e.g. ['LG', 'CPR'] for 004 valid_certs = { c['cert_type'] for c in fetch_certs(employee_id) if c['status'] in ['valid', 'expiring'] and c['verified'] == True } for required in required_certs: if required not in valid_certs: _log_cert_block(employee_id, role_code, required) raise HTTPException(status_code=422, detail= f'Cannot assign - {name} has {required} expired' f' since {expiry_date}. Update cert before assignment.' ) return {'allowed': True}",
+          "score": 0.7443729569579066
+        },
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.6808020294907808
+        },
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.6772876006666808
+        },
+        {
+          "node_id": "04445ad3-bb49-466a-87b1-243189f5e494",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 13,
+          "section": "Result: BLOCKED - HTTP 422 returned",
+          "content": "Error: 'Cannot assign - Marcus Lee has LG cert expired since 2025-09-14. Update cert before assignment.' audit_log: event_type='cert_gate_block', payload includes role_code, cert_type, reason. Supervisor sees exact error on dashboard with expiry date. Action: Supervisor messages Marcus via compliance screen to upload new LG cert.",
+          "score": 0.6679700411621508
+        },
+        {
+          "node_id": "408f1cd8-449b-4b06-92a5-576f5c30addf",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 11,
+          "section": "CRITICAL - Two independent enforcement points (PRD Section 3.3.6)",
+          "content": "Point 1: Dashboard UI - assignment button disabled if cert gate would block. Point 2: Backend API - check_cert_gate() raises HTTP 422 even if UI is bypassed. Both points operate independently - if one fails, the other still blocks. Every blocked attempt is written to audit_log with exact reason and timestamp.",
+          "score": 0.7040011730202232
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "ffe7309e3319f00939ccbbbc40447d32",
+      "latency_ms": 14916,
+      "error": null
+    }
+  },
+  {
+    "id": "q14",
+    "outcome": {
+      "question": "Why was this system built?",
+      "answer": "I could not find sufficient document evidence to answer your question.",
+      "contexts": [],
+      "sources": [],
+      "status": "INSUFFICIENT_EVIDENCE",
+      "engine": "deterministic",
+      "trace_id": "195c6daeee2776e4881e5bb4993e36b6",
+      "latency_ms": 2599,
+      "error": null
+    }
+  },
+  {
+    "id": "q15",
+    "outcome": {
+      "question": "Where are uploaded certificate files kept?",
+      "answer": "According to [Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 5 | section: Phase 1 - Staff Uploads Certificate], when staff (Jamie) uploads a certificate file, it is stored in the \"staff.certifications\" database with metadata such as employee ID, cert type, issuing body, and status.\n\nHowever, [Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: Phase 3 - Supervisor Reviews and Verifies] states that a cert uploaded by staff is initially marked as \"verified=False\" until a supervisor reviews it, indicating that the system does not store verified certificates in this phase.\n\nI could not find sufficient document evidence to answer your question regarding where uploaded certificate files are kept after verification.\n\nSources: Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 2; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 5",
+      "contexts": [
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+        "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+        "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+        "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert."
+      ],
+      "sources": [
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.6134845018386841
+        },
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.6257360354504617
+        },
+        {
+          "node_id": "c0be440f-31e8-491b-ab6e-76a4291c63cd",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Phase 3 - Supervisor Reviews and Verifies",
+          "content": "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+          "score": 0.6200326144792756
+        },
+        {
+          "node_id": "8bec2680-85ca-408f-ac3e-22f0275af407",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "8. audit_log written",
+          "content": "event_type='cert_uploaded', actor_type='employee', actor_id='jamie-uuid' # What gets inserted into staff.certifications { \"employee_id\": \"jamie-uuid\", \"cert_type\": \"CPR\", \"issuing_body\": \"American Red Cross\", \"cert_date\": \"2026-05-01\", \"expiration_date\": \"2028-05-01\", \"status\": \"valid\", \"verified\": False, # NOT trusted by cert gate yet \"source\": \"manual\" }",
+          "score": 0.6038910274375753
+        },
+        {
+          "node_id": "254f8cf9-31f0-4eae-b8e6-6e56cc9ea3a8",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "Phase 1 - Staff Uploads Certificate",
+          "content": "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert.",
+          "score": 0.6227985698941026
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "2da8dc292202a6e812c8426868e4c75c",
+      "latency_ms": 17905,
+      "error": null
+    }
+  },
+  {
+    "id": "q16",
+    "outcome": {
+      "question": "What validates the certificate data before it reaches the database?",
+      "answer": "All certificate data is validated by Pydantic before it touches the database (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 14 | section: 5. Pydantic Schema Validation).",
+      "contexts": [
+        "All cert data is validated by Pydantic before it touches the database. Invalid data is rejected at the API layer before any DB write. # app/schemas/certification.py class CertificationCreate(BaseModel): employee_id: UUID cert_type: CertType # enum: LG, SWLG, CPR, CPRI, LGI, WSI, FA issuing_body: Optional[str] cert_date: Optional[date] expiration_date: Optional[date] document_url: Optional[str] source: str = 'manual' class CertificationOut(CertificationCreate): id: UUID status: CertStatus # auto-calculated verified: bool reviewed_by: Optional[UUID] created_at: datetime @computed_field @property def days_until_expiry(self) -> Optional[int]: if self.expiration_date: return (self.expiration_date - date.today()).days return None",
+        "All certificate data lives in the staff.certifications table in Supabase. This table is Swan-owned - no external system (WIW, ADP Phase 1) writes to it directly. | Column | Type | Nullable | Default | Description | |-----------------|--------------|------------|-------------------|--------------------------------------------| | id | UUID | No | gen_random_uuid() | Primary key | | employee_id | UUID | No | - | FK fi staff.employees(id) | | cert_type | VARCHAR(20) | No | - | LG, SWLG, CPR, CPRI, LGI, WSI, FA | | issuing_body | VARCHAR(100) | Yes | - | ARC, Ellis/StarGuard, AHA, Focus Health | | cert_date | DATE | Yes | - | Date certification was issued | | expiration_date | DATE | Yes | - | When it expires - drives status calc | | status | VARCHAR(20) | No | 'pending' | pending, valid, expiring, expired, missing | | verified | BOOLEAN | No | false | Supervisor approved - gates cert trust | | document_url | TEXT | Yes | - | Supabase Storage URL of cert PDF | | reviewed_by | UUID | Yes | - | FK fi employees(id) - supervisor | | reviewed_at | TIMESTAMPTZ | Yes | - | When supervisor reviewed | | source | VARCHAR(20) | No | 'manual' | manual (Phase 1) or adp (Phase 1B) | | created_at | TIMESTAMPTZ | No | NOW() | Record creation timestamp | | updated_at | TIMESTAMPTZ | No | NOW() | Last update timestamp |",
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "In Phase 1B (Q3 2026), ADP TotalSource becomes the source of truth for certifications. The sync service pulls cert data from ADP API Central and writes to staff.certifications with source='adp' and verified=True automatically. | | Phase 1 (now) | Phase 1B (Q3 2026) | |--------------|------------------------|-----------------------------------| | Source | Staff manual upload | ADP TotalSource API | | Verified | Requires supervisor | Auto-verified=True | | source field | 'manual' | 'adp' | | Cert gate | verified must be True | Auto-trusted | | Document | Uploaded PDF by staff | ADP record | | Auth | Manual upload endpoint | Certificate-based ADP API Central | # sync/jobs/sync_adp_certs.py (Phase 1B) async def sync_adp_certifications(): adp_client = ADPClient() # cert-based auth from Supabase Vault adp_certs = await adp_client.get_certifications() for cert in adp_certs: supabase.table('certifications').upsert({ 'employee_id': resolve_employee_id(cert['employee_id']), 'cert_type': cert['certification_type'], 'issuing_body': cert['issuing_organization'], 'expiration_date': cert['expiration_date'], 'status': calculate_status(cert['expiration_date']), 'verified': True, # ADP is source of truth 'source': 'adp', }, on_conflict='employee_id,cert_type').execute()",
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data."
+      ],
+      "sources": [
+        {
+          "node_id": "3d0399dd-fee9-4063-a39a-567c23d78a8f",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 14,
+          "section": "5. Pydantic Schema Validation",
+          "content": "All cert data is validated by Pydantic before it touches the database. Invalid data is rejected at the API layer before any DB write. # app/schemas/certification.py class CertificationCreate(BaseModel): employee_id: UUID cert_type: CertType # enum: LG, SWLG, CPR, CPRI, LGI, WSI, FA issuing_body: Optional[str] cert_date: Optional[date] expiration_date: Optional[date] document_url: Optional[str] source: str = 'manual' class CertificationOut(CertificationCreate): id: UUID status: CertStatus # auto-calculated verified: bool reviewed_by: Optional[UUID] created_at: datetime @computed_field @property def days_until_expiry(self) -> Optional[int]: if self.expiration_date: return (self.expiration_date - date.today()).days return None",
+          "score": 0.7000199079466285
+        },
+        {
+          "node_id": "2e0e83cf-ca4d-4fe7-8917-0f2c0427d502",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 3,
+          "section": "2. Database Schema - staff.certifications",
+          "content": "All certificate data lives in the staff.certifications table in Supabase. This table is Swan-owned - no external system (WIW, ADP Phase 1) writes to it directly. | Column | Type | Nullable | Default | Description | |-----------------|--------------|------------|-------------------|--------------------------------------------| | id | UUID | No | gen_random_uuid() | Primary key | | employee_id | UUID | No | - | FK fi staff.employees(id) | | cert_type | VARCHAR(20) | No | - | LG, SWLG, CPR, CPRI, LGI, WSI, FA | | issuing_body | VARCHAR(100) | Yes | - | ARC, Ellis/StarGuard, AHA, Focus Health | | cert_date | DATE | Yes | - | Date certification was issued | | expiration_date | DATE | Yes | - | When it expires - drives status calc | | status | VARCHAR(20) | No | 'pending' | pending, valid, expiring, expired, missing | | verified | BOOLEAN | No | false | Supervisor approved - gates cert trust | | document_url | TEXT | Yes | - | Supabase Storage URL of cert PDF | | reviewed_by | UUID | Yes | - | FK fi employees(id) - supervisor | | reviewed_at | TIMESTAMPTZ | Yes | - | When supervisor reviewed | | source | VARCHAR(20) | No | 'manual' | manual (Phase 1) or adp (Phase 1B) | | created_at | TIMESTAMPTZ | No | NOW() | Record creation timestamp | | updated_at | TIMESTAMPTZ | No | NOW() | Last update timestamp |",
+          "score": 0.6694356198128056
+        },
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.6569596529006958
+        },
+        {
+          "node_id": "b6a995c1-d698-4a24-860e-2bd258086624",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 16,
+          "section": "6. Phase 1B - ADP TotalSource Sync",
+          "content": "In Phase 1B (Q3 2026), ADP TotalSource becomes the source of truth for certifications. The sync service pulls cert data from ADP API Central and writes to staff.certifications with source='adp' and verified=True automatically. | | Phase 1 (now) | Phase 1B (Q3 2026) | |--------------|------------------------|-----------------------------------| | Source | Staff manual upload | ADP TotalSource API | | Verified | Requires supervisor | Auto-verified=True | | source field | 'manual' | 'adp' | | Cert gate | verified must be True | Auto-trusted | | Document | Uploaded PDF by staff | ADP record | | Auth | Manual upload endpoint | Certificate-based ADP API Central | # sync/jobs/sync_adp_certs.py (Phase 1B) async def sync_adp_certifications(): adp_client = ADPClient() # cert-based auth from Supabase Vault adp_certs = await adp_client.get_certifications() for cert in adp_certs: supabase.table('certifications').upsert({ 'employee_id': resolve_employee_id(cert['employee_id']), 'cert_type': cert['certification_type'], 'issuing_body': cert['issuing_organization'], 'expiration_date': cert['expiration_date'], 'status': calculate_status(cert['expiration_date']), 'verified': True, # ADP is source of truth 'source': 'adp', }, on_conflict='employee_id,cert_type').execute()",
+          "score": 0.6350657561382211
+        },
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.662329117198535
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "f9c5ab622d973809d16ac4a90ab9ce06",
+      "latency_ms": 8991,
+      "error": null
+    }
+  },
+  {
+    "id": "q17",
+    "outcome": {
+      "question": "In Phase 1B, does a supervisor still need to review certificates?",
+      "answer": "In Phase 1B, a supervisor no longer needs to review certificates because they are auto-verified through ADP TotalSource sync (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 16). The system automatically trusts certifications from ADP with source='adp' and verified=True (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 16).",
+      "contexts": [
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+        "In Phase 1B (Q3 2026), ADP TotalSource becomes the source of truth for certifications. The sync service pulls cert data from ADP API Central and writes to staff.certifications with source='adp' and verified=True automatically. | | Phase 1 (now) | Phase 1B (Q3 2026) | |--------------|------------------------|-----------------------------------| | Source | Staff manual upload | ADP TotalSource API | | Verified | Requires supervisor | Auto-verified=True | | source field | 'manual' | 'adp' | | Cert gate | verified must be True | Auto-trusted | | Document | Uploaded PDF by staff | ADP record | | Auth | Manual upload endpoint | Certificate-based ADP API Central | # sync/jobs/sync_adp_certs.py (Phase 1B) async def sync_adp_certifications(): adp_client = ADPClient() # cert-based auth from Supabase Vault adp_certs = await adp_client.get_certifications() for cert in adp_certs: supabase.table('certifications').upsert({ 'employee_id': resolve_employee_id(cert['employee_id']), 'cert_type': cert['certification_type'], 'issuing_body': cert['issuing_organization'], 'expiration_date': cert['expiration_date'], 'status': calculate_status(cert['expiration_date']), 'verified': True, # ADP is source of truth 'source': 'adp', }, on_conflict='employee_id,cert_type').execute()",
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+        "A cron job runs every midnight via APScheduler. It recalculates the status of every cert in the database and fires supervisor alerts when status changes."
+      ],
+      "sources": [
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.693230035295788
+        },
+        {
+          "node_id": "b6a995c1-d698-4a24-860e-2bd258086624",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 16,
+          "section": "6. Phase 1B - ADP TotalSource Sync",
+          "content": "In Phase 1B (Q3 2026), ADP TotalSource becomes the source of truth for certifications. The sync service pulls cert data from ADP API Central and writes to staff.certifications with source='adp' and verified=True automatically. | | Phase 1 (now) | Phase 1B (Q3 2026) | |--------------|------------------------|-----------------------------------| | Source | Staff manual upload | ADP TotalSource API | | Verified | Requires supervisor | Auto-verified=True | | source field | 'manual' | 'adp' | | Cert gate | verified must be True | Auto-trusted | | Document | Uploaded PDF by staff | ADP record | | Auth | Manual upload endpoint | Certificate-based ADP API Central | # sync/jobs/sync_adp_certs.py (Phase 1B) async def sync_adp_certifications(): adp_client = ADPClient() # cert-based auth from Supabase Vault adp_certs = await adp_client.get_certifications() for cert in adp_certs: supabase.table('certifications').upsert({ 'employee_id': resolve_employee_id(cert['employee_id']), 'cert_type': cert['certification_type'], 'issuing_body': cert['issuing_organization'], 'expiration_date': cert['expiration_date'], 'status': calculate_status(cert['expiration_date']), 'verified': True, # ADP is source of truth 'source': 'adp', }, on_conflict='employee_id,cert_type').execute()",
+          "score": 0.6083936509968767
+        },
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.6057008685380482
+        },
+        {
+          "node_id": "c0be440f-31e8-491b-ab6e-76a4291c63cd",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "Phase 3 - Supervisor Reviews and Verifies",
+          "content": "A cert uploaded by staff is verified=False until a supervisor reviews it. The cert gate will NOT trust unverified certs regardless of status. This is the human check that confirms the uploaded document is real.",
+          "score": 0.64219328952214
+        },
+        {
+          "node_id": "7a46c3a6-1e9c-479f-a80c-2c33c98323cc",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 7,
+          "section": "Phase 2 - Daily Cert Status Recalculation (Sync Service)",
+          "content": "A cron job runs every midnight via APScheduler. It recalculates the status of every cert in the database and fires supervisor alerts when status changes.",
+          "score": 0.6042818954595167
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "f877ef13effc863b969ece672841e5b6",
+      "latency_ms": 11766,
+      "error": null
+    }
+  },
+  {
+    "id": "q18",
+    "outcome": {
+      "question": "Give an example of an assignment being refused.",
+      "answer": "An example of an assignment being refused is when Marcus attempts to be assigned with his LG cert expired on September 2025 (Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 12 | section: Example - Blocked Assignment Scenario). His certification status shows that it has expired, resulting in a \"BLOCKED - status='expired'\" gate result. This indicates that the assignment is refused due to his expired certification.",
+      "contexts": [
+        "A different guard, Marcus (role_code=004), tries to be assigned. His LG cert expired Sept 2025. | Marcus's cert | Status | Verified | Gate result | |-----------------|----------|------------|----------------------------| | LG | expired | True | BLOCKED - status='expired' |"
+      ],
+      "sources": [
+        {
+          "node_id": "f470e9ac-c9a0-4feb-bdd1-51af51839c32",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 12,
+          "section": "Example - Blocked Assignment Scenario",
+          "content": "A different guard, Marcus (role_code=004), tries to be assigned. His LG cert expired Sept 2025. | Marcus's cert | Status | Verified | Gate result | |-----------------|----------|------------|----------------------------| | LG | expired | True | BLOCKED - status='expired' |",
+          "score": 0.6171731250446333
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "d4e0654a987a5e32104adfedbe0c516c",
+      "latency_ms": 18945,
+      "error": null
+    }
+  },
+  {
+    "id": "q19",
+    "outcome": {
+      "question": "What is written to the record immediately after an employee submits a new certificate?",
+      "answer": "According to [Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9 | section: 1. Sarah (supervisor) receives alert], immediately after an employee submits a new certificate, the system writes \"Jamie Sullivan uploaded new CPR cert - pending review\" to the record on the home screen.\n\nSources: Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 5; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 9; Swan_Aquatics_Cert_Validation_Workflow.pdf, p. 2",
+      "contexts": [
+        "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert.",
+        "Home screen shows: 'Jamie Sullivan uploaded new CPR cert - pending review'.",
+        "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+        "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data."
+      ],
+      "sources": [
+        {
+          "node_id": "254f8cf9-31f0-4eae-b8e6-6e56cc9ea3a8",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 5,
+          "section": "Phase 1 - Staff Uploads Certificate",
+          "content": "Example: Jamie Sullivan's CPR cert is expiring in 25 days. The dashboard shows a yellow warning badge. Jamie uploads a new CPR cert.",
+          "score": 0.647341289957895
+        },
+        {
+          "node_id": "5bec9ef9-cb30-4605-894a-2879bdc59676",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 9,
+          "section": "1. Sarah (supervisor) receives alert",
+          "content": "Home screen shows: 'Jamie Sullivan uploaded new CPR cert - pending review'.",
+          "score": 0.6048037520403221
+        },
+        {
+          "node_id": "783b886a-6907-4f62-a3f6-2b96858237f0",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "1. Overview - How Certificate Validation Works",
+          "content": "Swan Aquatics' certificate validation system ensures that no lifeguard can be assigned to a shift unless their required certifications are valid and verified by a supervisor. The system spans four phases - upload, recalculation, verification, and enforcement. | Phase | Who | What Happens | When | |-------------------|--------------------|-----------------------------------------------|------------------| | 1 - Upload | Staff (Jamie) | Uploads cert PDF + metadata to dashboard | Any time | | 2 - Recalculation | Sync Service | Daily job recalculates valid/expiring/expired | Every midnight | | 3 - Verification | Supervisor (Sarah) | Reviews PDF, approves or rejects cert | After upload | | 4 - Cert Gate | System | Blocks shift assignment if cert invalid | Every assignment |",
+          "score": 0.601401234007193
+        },
+        {
+          "node_id": "c4391adb-4473-4bde-82cd-8c49889a6101",
+          "document_id": "6d9cafa9-78c8-4d1e-8b5f-4d03ad61841e",
+          "filename": "Swan_Aquatics_Cert_Validation_Workflow.pdf",
+          "page_number": 2,
+          "section": "Two Sources of Certificates (Phase 1 vs Phase 1B)",
+          "content": "Phase 1 (now): Staff uploads manually via dashboard. Requires supervisor verification before cert gate trusts it. Phase 1B (Q3 2026): ADP TotalSource sync. Certs from ADP are auto-verified - no supervisor review needed. WIW does NOT store certificates - it is a scheduling tool only. Certs are Swan-owned data.",
+          "score": 0.6016857629078016
+        }
+      ],
+      "status": "SUCCESS",
+      "engine": "deterministic",
+      "trace_id": "92681142ac16b08f346d8da1953c3a18",
+      "latency_ms": 20978,
+      "error": null
+    }
+  },
+  {
+    "id": "q20",
+    "outcome": {
+      "question": "What is the retention policy for anonymised telemetry data?",
+      "answer": "I could not find sufficient document evidence to answer your question.",
+      "contexts": [],
+      "sources": [],
+      "status": "INSUFFICIENT_EVIDENCE",
+      "engine": "deterministic",
+      "trace_id": "77ab92730991798ff34646f69aad482c",
+      "latency_ms": 3025,
+      "error": null
+    }
+  },
+  {
+    "id": "q21",
+    "outcome": {
+      "question": "What is the annual budget for the aquatics department?",
+      "answer": "I could not find sufficient document evidence to answer your question.",
+      "contexts": [],
+      "sources": [],
+      "status": "INSUFFICIENT_EVIDENCE",
+      "engine": "deterministic",
+      "trace_id": "b833ee8a7eb84955fad788b5b5066ddc",
+      "latency_ms": 2567,
+      "error": null
+    }
+  }
+]

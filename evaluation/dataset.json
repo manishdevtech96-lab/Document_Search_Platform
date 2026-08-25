@@ -1,0 +1,134 @@
+{
+  "corpus": ["Swan_Aquatics_Cert_Validation_Workflow.pdf"],
+  "notes": "Ground truths were written from the indexed source document, not from the platform's own output. Questions deliberately mix wording that matches the document with wording that does not, so retrieval is tested on meaning rather than keyword overlap.",
+  "samples": [
+    {
+      "id": "q01",
+      "question": "What are the two sources of certificates?",
+      "ground_truth": "Phase 1 (now) is manual upload by staff via the dashboard, which requires supervisor verification before the cert gate trusts it. Phase 1B (Q3 2026) is ADP TotalSource sync, where certificates are auto-verified and need no supervisor review.",
+      "expected_pages": [2]
+    },
+    {
+      "id": "q02",
+      "question": "How many days before expiry does a certification become 'expiring'?",
+      "ground_truth": "A certification is marked 'expiring' when it expires within 30 days, that is when days_until_expiry is between 0 and 30.",
+      "expected_pages": [3, 7]
+    },
+    {
+      "id": "q03",
+      "question": "What certifications does a Lifeguard need?",
+      "ground_truth": "role_code 004 (Lifeguard) requires LG and CPR certifications.",
+      "expected_pages": [4]
+    },
+    {
+      "id": "q04",
+      "question": "What are the possible status values for a certification?",
+      "ground_truth": "valid (current and verified, more than 30 days remaining), expiring (0 to 30 days remaining), and expired (past the expiration date).",
+      "expected_pages": [3]
+    },
+    {
+      "id": "q05",
+      "question": "Who has to approve a certificate that an employee uploaded themselves?",
+      "ground_truth": "A supervisor must review and approve it. Staff-uploaded certificates are stored with verified=False and the cert gate will not trust them until a supervisor views the PDF and approves, setting verified=True.",
+      "expected_pages": [9]
+    },
+    {
+      "id": "q06",
+      "question": "Why is human verification needed at all?",
+      "ground_truth": "Staff upload their own certificates and there is no automatic way to confirm a document is genuine, so a supervisor must physically view the PDF and confirm it matches the metadata entered.",
+      "expected_pages": [9]
+    },
+    {
+      "id": "q07",
+      "question": "How often does the certificate status recalculation run?",
+      "ground_truth": "A cron job runs every midnight via APScheduler, recalculating the status of every certificate in the database and firing supervisor alerts when a status changes.",
+      "expected_pages": [7]
+    },
+    {
+      "id": "q08",
+      "question": "What HTTP status code is returned when the cert gate blocks an assignment?",
+      "ground_truth": "HTTP 422 is returned by check_cert_gate() when an assignment is blocked.",
+      "expected_pages": [11, 13]
+    },
+    {
+      "id": "q09",
+      "question": "How many independent enforcement points does the cert gate have?",
+      "ground_truth": "Two independent enforcement points: the dashboard UI disables the assignment button, and the backend API's check_cert_gate() raises HTTP 422 even if the UI is bypassed. If one fails the other still blocks.",
+      "expected_pages": [11]
+    },
+    {
+      "id": "q10",
+      "question": "Which table stores certificate data?",
+      "ground_truth": "All certificate data lives in the staff.certifications table in Supabase, which is Swan-owned; no external system writes to it directly.",
+      "expected_pages": [3]
+    },
+    {
+      "id": "q11",
+      "question": "Does the scheduling tool hold copies of the certificates?",
+      "ground_truth": "No. WIW does not store certificates; it is a scheduling tool only. Certificates are Swan-owned data.",
+      "expected_pages": [2]
+    },
+    {
+      "id": "q12",
+      "question": "What is logged when a supervisor approves a certificate?",
+      "ground_truth": "An audit_log entry is written with event_type='cert_verified', actor_type='coordinator' and the supervisor's actor_id, and the record is updated with verified=True, reviewed_by and reviewed_at.",
+      "expected_pages": [9]
+    },
+    {
+      "id": "q13",
+      "question": "What checks does the cert gate perform before an assignment?",
+      "ground_truth": "It checks that a certificate record exists in staff.certifications, that the status is valid or expiring, and that the certificate is verified. Any failing check blocks the assignment.",
+      "expected_pages": [11]
+    },
+    {
+      "id": "q14",
+      "question": "Why was this system built?",
+      "ground_truth": "As of May 3 2026 Swan had 8 guards with expired lifeguard certifications in active WIW dispatch, the oldest expired in September 2025. This was an operational safety, liability and compliance issue, and the validation system makes that class of failure impossible.",
+      "expected_pages": [1]
+    },
+    {
+      "id": "q15",
+      "question": "Where are uploaded certificate files kept?",
+      "ground_truth": "In Supabase Storage, under a path such as certs/jamie-uuid/CPR_a1b2c3.pdf, with a public URL generated and saved on the record.",
+      "expected_pages": [5]
+    },
+    {
+      "id": "q16",
+      "question": "What validates the certificate data before it reaches the database?",
+      "ground_truth": "Pydantic schemas validate all certificate data at the API layer before any database write, rejecting invalid data with HTTP 422.",
+      "expected_pages": [14, 15]
+    },
+    {
+      "id": "q17",
+      "question": "In Phase 1B, does a supervisor still need to review certificates?",
+      "ground_truth": "No. In Phase 1B (Q3 2026) ADP TotalSource becomes the source of truth and certificates synced from ADP are written with source='adp' and verified=True automatically, so no supervisor review is needed.",
+      "expected_pages": [2, 16]
+    },
+    {
+      "id": "q18",
+      "question": "Give an example of an assignment being refused.",
+      "ground_truth": "Marcus, a role_code 004 guard whose LG certificate expired in September 2025, is blocked. The gate returns HTTP 422 with a message that the LG cert expired since 2025-09-14, and an audit_log entry with event_type='cert_gate_block' is written.",
+      "expected_pages": [12, 13]
+    },
+    {
+      "id": "q19",
+      "question": "What is written to the record immediately after an employee submits a new certificate?",
+      "ground_truth": "A staff.certifications row is inserted with the calculated status (for example 'valid') and verified=False, so it is not yet trusted by the cert gate, plus an audit_log entry with event_type='cert_uploaded'.",
+      "expected_pages": [5]
+    },
+    {
+      "id": "q20",
+      "question": "What is the retention policy for anonymised telemetry data?",
+      "ground_truth": "UNANSWERABLE - the document does not discuss telemetry retention. The system should refuse rather than answer.",
+      "unanswerable": true,
+      "expected_pages": []
+    },
+    {
+      "id": "q21",
+      "question": "What is the annual budget for the aquatics department?",
+      "ground_truth": "UNANSWERABLE - the document does not mention budgets. The system should refuse rather than answer.",
+      "unanswerable": true,
+      "expected_pages": []
+    }
+  ]
+}

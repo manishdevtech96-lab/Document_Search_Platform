@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Search Platform — Agentic RAG</title>
+<style>
+  :root{
+    --ink:#151a21; --dim:#5b6672; --faint:#8a95a1;
+    --bg:#ffffff; --panel:#f4f6f8; --rule:#dde3e9;
+    --accent:#0f6f6c; --accent-soft:#e0efee;
+    --warn:#9a5b0c; --warn-soft:#fbf0dd;
+    --bad:#a72a21; --bad-soft:#fae5e3;
+    --good:#1c6640; --good-soft:#e0efe7;
+    --code-bg:#151a21; --code-ink:#d7e0e6; --code-dim:#7d8b95;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#2a3138;font-family:var(--sans);color:var(--ink);overflow:hidden}
+
+  #deck{position:relative;width:100vw;height:100vh}
+  .slide{
+    position:absolute;inset:0;display:none;
+    padding:4.5vh 6vw 8vh;background:var(--bg);
+    flex-direction:column;overflow:hidden;
+  }
+  .slide.active{display:flex}
+
+  h1{font-size:clamp(2.2rem,5.2vw,4rem);font-weight:750;letter-spacing:-.03em;line-height:1.02}
+  h2{font-size:clamp(1.5rem,3.2vw,2.4rem);font-weight:700;letter-spacing:-.022em;margin-bottom:.15em}
+  h3{font-size:clamp(1rem,1.7vw,1.35rem);font-weight:600;color:var(--dim);letter-spacing:-.01em}
+  p,li{font-size:clamp(.92rem,1.45vw,1.18rem);line-height:1.55;color:var(--ink)}
+  .sub{color:var(--dim)}
+  .kicker{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:1.1em
+  }
+  .rule{height:3px;background:var(--ink);margin:.7em 0 1.1em;width:88px;border-radius:2px}
+
+  .body{flex:1;display:flex;flex-direction:column;gap:1em;min-height:0;overflow:auto}
+  ul{padding-left:1.15em;display:flex;flex-direction:column;gap:.45em}
+  ol{padding-left:1.35em;display:flex;flex-direction:column;gap:.5em}
+  strong{font-weight:650}
+  em{font-style:normal;color:var(--accent);font-weight:600}
+
+  table{border-collapse:collapse;width:100%;font-size:clamp(.78rem,1.16vw,1rem)}
+  th,td{text-align:left;padding:.5em .7em;border-bottom:1px solid var(--rule);vertical-align:top}
+  thead th{
+    font-family:var(--mono);font-size:.68em;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--faint);background:var(--panel);font-weight:500
+  }
+  tbody tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums;text-align:right}
+  tr.hl td{background:var(--accent-soft);font-weight:600}
+
+  pre{
+    background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);
+    font-size:clamp(.62rem,1.02vw,.85rem);line-height:1.55;padding:.9em 1.1em;
+    border-radius:5px;overflow:auto;white-space:pre
+  }
+  pre .c{color:var(--code-dim)}
+  pre .g{color:#79cfa4}
+  pre .r{color:#f2948b}
+  code{font-family:var(--mono);font-size:.88em;background:var(--panel);padding:.1em .35em;border-radius:3px}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:1.6em;align-items:start}
+  .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1em}
+  .card{background:var(--panel);border-radius:6px;padding:1em 1.1em;border-left:3px solid var(--accent)}
+  .card.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+  .card.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+  .card.good{border-left-color:var(--good);background:var(--good-soft)}
+  .card h4{font-size:.95em;font-weight:650;margin-bottom:.3em}
+  .card p{font-size:.9em;color:var(--dim)}
+
+  .pill{
+    display:inline-block;font-family:var(--mono);font-size:.62em;letter-spacing:.08em;
+    text-transform:uppercase;padding:.2em .5em;border-radius:3px;font-weight:600
+  }
+  .pill.bad{background:var(--bad-soft);color:var(--bad)}
+  .pill.good{background:var(--good-soft);color:var(--good)}
+  .pill.warn{background:var(--warn-soft);color:var(--warn)}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+  .stats div{background:var(--bg);padding:.9em 1em}
+  .stats .n{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:750;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .stats .l{font-family:var(--mono);font-size:.64em;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-top:.35em}
+
+  footer{
+    position:absolute;left:6vw;right:6vw;bottom:2.6vh;display:flex;justify-content:space-between;
+    align-items:center;font-family:var(--mono);font-size:.68rem;color:var(--faint);
+    border-top:1px solid var(--rule);padding-top:.7em
+  }
+  #bar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);transition:width .25s ease;z-index:5}
+  .hint{position:absolute;right:6vw;top:3vh;font-family:var(--mono);font-size:.65rem;color:var(--faint)}
+
+  .title-slide{justify-content:center}
+  .title-slide .stack{display:flex;flex-direction:column;gap:.9em;max-width:22ch}
+  .title-slide .tech{font-family:var(--mono);font-size:clamp(.68rem,1.05vw,.85rem);color:var(--dim);line-height:2;letter-spacing:.02em}
+
+  @media print{
+    body{overflow:visible;background:#fff}
+    .slide{display:flex !important;position:relative;page-break-after:always;height:100vh;inset:auto}
+    #bar,.hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 -->
+<section class="slide active title-slide">
+  <div class="stack">
+    <div class="kicker">Technical assessment</div>
+    <h1>Document Search Platform</h1>
+    <div class="rule"></div>
+    <h3>Agentic RAG over your own documents</h3>
+    <div class="tech">
+      Docling &nbsp;·&nbsp; PostgreSQL + PGVector &nbsp;·&nbsp; LlamaIndex<br>
+      CrewAI &nbsp;·&nbsp; Ollama &nbsp;·&nbsp; Arize Phoenix<br>
+      RAGAs &nbsp;·&nbsp; OpenWebUI &nbsp;·&nbsp; MCP
+    </div>
+  </div>
+  <footer><span>Document Search Platform</span><span>1</span></footer>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>Easy to demo, hard to trust</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <p>Three failure modes decide whether anyone can rely on a RAG system in production:</p>
+    <div class="cols3">
+      <div class="card bad">
+        <h4>Confident fabrication</h4>
+        <p>The model answers when the corpus doesn't support it.</p>
+      </div>
+      <div class="card bad">
+        <h4>Invisible degradation</h4>
+        <p>A dependency fails and the API still returns <code>200</code>.</p>
+      </div>
+      <div class="card bad">
+        <h4>Unverifiable answers</h4>
+        <p>No way to check where a claim came from.</p>
+      </div>
+    </div>
+    <p style="margin-top:.4em">Every design decision here follows from treating those as the primary risks —
+    not from the happy path, which is the easy part.</p>
+  </div>
+  <footer><span>The problem</span><span>2</span></footer>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Architecture</div>
+  <h2>Two front doors, one pipeline</h2>
+  <div class="rule"></div>
+  <div class="body">
+<pre>   OpenWebUI ─────┐                        ┌───── OpenClaw / agents
+   <span class="c">chat UI</span>          │                        │
+              REST /v1 (SSE)              MCP (stdio | HTTP)
+                     │                        │
+                     │                 ┌──────┴──────┐
+                     │                 │ mcp_adapter │ <span class="c">6 tools</span>
+                     │                 └──────┬──────┘
+                     └────────┬───────────────┘
+                              ▼
+                   ┌─────────────────────┐
+                   │  FastAPI            │ <span class="c">auth · rate limit · schemas</span>
+                   └──────────┬──────────┘
+                              ▼
+                   ┌─────────────────────┐
+                   │ Guardrails → Harness│ <span class="c">injection · PII / retry · timeout</span>
+                   └──────────┬──────────┘
+                              ▼
+                   ┌─────────────────────┐
+                   │  CrewAI  4 agents   │ <span class="c">query · retrieval · critic · answer</span>
+                   └──────────┬──────────┘
+                              ▼
+                   ┌─────────────────────┐
+                   │  LlamaIndex         │
+                   └────┬───────────┬────┘
+                        ▼           ▼
+              PostgreSQL+PGVector  Ollama
+                        │
+                        ▼  <span class="c">OTel / OpenInference</span>
+                  Arize Phoenix</pre>
+  </div>
+  <footer><span>Architecture</span><span>3</span></footer>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Ingestion</div>
+  <h2>load → parse → chunk → enrich → index</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <table>
+      <thead><tr><th>Stage</th><th>What it does</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Load</strong></td><td>Sanitise filename, SHA-256, validate type &amp; size</td><td>The filename is client-controlled</td></tr>
+        <tr><td><strong>Parse</strong></td><td>Docling layout parsing, labels normalised</td><td>Without normalising, every doc collapses to one section</td></tr>
+        <tr><td><strong>Chunk</strong></td><td>Split on section boundaries</td><td>Chunks keep their page and section</td></tr>
+        <tr><td><strong>Enrich</strong></td><td>Attach filename, page, section, ids</td><td>This is what makes a citation resolvable</td></tr>
+        <tr><td><strong>Index</strong></td><td>LlamaIndex → PGVector, HNSW cosine</td><td>Dimensions validated before the write</td></tr>
+      </tbody>
+    </table>
+    <p>Every stage runs under the harness — its own span, retry policy and timeout — and
+    every stage is recorded against the ingestion job.</p>
+    <div class="stats">
+      <div><div class="n">18</div><div class="l">pages parsed</div></div>
+      <div><div class="n">37</div><div class="l">chunks</div></div>
+      <div><div class="n">37</div><div class="l">sections detected</div></div>
+      <div><div class="n">768</div><div class="l">vector dims</div></div>
+    </div>
+  </div>
+  <footer><span>Ingestion</span><span>4</span></footer>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Agents</div>
+  <h2>Four agents, one tool</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <table>
+      <thead><tr><th>Agent</th><th>Tool</th><th>Job</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Query Analysis</strong></td><td>—</td><td>Rewrite question → retrieval query; resolve follow-ups</td></tr>
+        <tr class="hl"><td><strong>Retrieval</strong></td><td><code>document_vector_search</code></td><td>Gather evidence — the only agent that can read the corpus</td></tr>
+        <tr><td><strong>Validation</strong></td><td>—</td><td>Is this evidence sufficient?</td></tr>
+        <tr><td><strong>Answer</strong></td><td>—</td><td>Write the grounded, cited answer</td></tr>
+      </tbody>
+    </table>
+    <div class="cols">
+      <div class="card">
+        <h4>Permissions are enforced, not requested</h4>
+        <p><code>ExecutionPolicy</code> checks the allow-list at call time. A prompt telling an
+        agent not to use a tool is a suggestion; a policy check is not.</p>
+      </div>
+      <div class="card">
+        <h4>Provenance comes from the tool</h4>
+        <p>The <code>sources</code> returned to the client are what the tool actually retrieved —
+        not the agent's prose summary of it.</p>
+      </div>
+    </div>
+  </div>
+  <footer><span>Agents</span><span>5</span></footer>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Retrieval</div>
+  <h2>Score, not keywords</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="card bad">
+      <h4>Why a keyword gate fails</h4>
+      <p>“What is the <strong>PTO entitlement</strong>?” against a corpus that says
+      “<strong>annual leave</strong> entitlement” — zero shared words, correct answer discarded.
+      That defeats the entire point of embeddings.</p>
+    </div>
+    <p>The evidence gate is a cosine floor, chosen from data rather than guessed:</p>
+    <table>
+      <thead><tr><th>threshold</th><th class="num">page recall</th><th class="num">precision</th><th class="num">false refusals</th><th class="num">noise leak</th></tr></thead>
+      <tbody>
+        <tr><td>0.45</td><td class="num">1.000</td><td class="num">0.303</td><td class="num">0</td><td class="num">2</td></tr>
+        <tr><td>0.55</td><td class="num">0.947</td><td class="num">0.307</td><td class="num">1</td><td class="num">0</td></tr>
+        <tr class="hl"><td>0.60</td><td class="num">0.947</td><td class="num">0.330</td><td class="num">1</td><td class="num">0</td></tr>
+        <tr><td>0.65</td><td class="num">0.737</td><td class="num">0.333</td><td class="num">5</td><td class="num">0</td></tr>
+        <tr><td>0.70</td><td class="num">0.474</td><td class="num">0.857</td><td class="num">10</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+    <p><code>python -m evaluation.tune_threshold</code> · 0.60 is the highest-precision threshold
+    that still silences unanswerable queries.</p>
+  </div>
+  <footer><span>Retrieval</span><span>6</span></footer>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Observability</div>
+  <h2>Every inference call is a span</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="cols">
+      <div>
+<pre>agentic_rag.pipeline         <span class="c">CHAIN</span>
+├── guardrails.input         <span class="c">GUARDRAIL</span>
+├── crew.kickoff             <span class="c">AGENT</span>
+│   ├── Query Analysis       <span class="c">AGENT → LLM</span>
+│   ├── Retrieval Agent      <span class="c">AGENT</span>
+│   │   └── tool.search      <span class="c">TOOL</span>
+│   │       └── retriever    <span class="c">RETRIEVER</span>
+│   │           └── embed    <span class="c">EMBEDDING</span>
+│   ├── Evidence Critic      <span class="c">AGENT → LLM</span>
+│   └── Answer Writer        <span class="c">AGENT → LLM</span>
+└── guardrails.output        <span class="c">GUARDRAIL</span></pre>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.8em">
+        <div class="card good">
+          <h4>OpenInference attributes</h4>
+          <p>Model, prompts, completions, <strong>token counts</strong>, retrieved documents with
+          scores, prompt template version. Phoenix's LLM and retrieval views populate.</p>
+        </div>
+        <div class="card good">
+          <h4>The trace id is real</h4>
+          <p>Every chat response returns the actual OpenTelemetry trace id — paste it into
+          Phoenix and read the run. A random UUID would appear nowhere.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer><span>Observability</span><span>7</span></footer>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">PromptOps</div>
+  <h2>Prompts are configuration</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="cols">
+      <div>
+<pre><span class="c"># prompts/answer_agent.yaml</span>
+name: Answer Agent
+version: 4
+role: Grounded Response Writer
+goal: Write an accurate, concise answer
+      entirely supported by the evidence …
+backstory: You treat the provided context
+      as the only world that exists …
+system_prompt: |
+  Cite every factual claim …
+task_description: |
+  Question: $question
+  Document context: $context</pre>
+      </div>
+      <div>
+        <ul>
+          <li><code>role</code> / <code>goal</code> / <code>backstory</code> → the CrewAI agent</li>
+          <li><code>task_description</code> / <code>expected_output</code> → its task</li>
+          <li><em>No prompt text anywhere in the code</em></li>
+          <li>Re-read on mtime change — <strong>edit a prompt, the next request uses it</strong>,
+          no restart, no redeploy</li>
+          <li>Version lands on every LLM span as
+          <code>llm.prompt_template.version</code>, so prompt versions can be compared in Phoenix</li>
+          <li>Bind-mounted read-only in Compose for exactly this workflow</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <footer><span>PromptOps</span><span>8</span></footer>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Evaluation</div>
+  <h2>Measure the deployed system</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <p>The harness drives the <strong>live API</strong>, so it scores the pipeline users actually
+    hit rather than a reimplementation of it.</p>
+    <div class="cols">
+      <div class="card">
+        <h4>RAGAs</h4>
+        <p>Faithfulness · answer relevancy · context precision · context recall, judged by a
+        local model over the answers and the contexts that were really retrieved.</p>
+      </div>
+      <div class="card">
+        <h4>What RAGAs doesn't cover</h4>
+        <p><strong>Latency percentiles</strong>, and <strong>refusal correctness</strong> — the
+        dataset carries deliberately unanswerable questions, and answering one is a failure.</p>
+      </div>
+    </div>
+    <p>21 labelled questions written from the source document, each with expected page
+    numbers so retrieval can be scored independently of generation.</p>
+    <pre>python -m evaluation.evaluate          <span class="c"># full run → evaluation/results/</span>
+python -m evaluation.tune_threshold   <span class="c"># sweep the evidence gate</span></pre>
+  </div>
+  <footer><span>Evaluation</span><span>9</span></footer>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Reliability</div>
+  <h2>Fail loudly</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <table>
+      <thead><tr><th>Failure</th><th>Behaviour</th></tr></thead>
+      <tbody>
+        <tr><td>Ollama unreachable</td><td><span class="pill bad">503</span> no answer</td></tr>
+        <tr><td>Embedding model missing</td><td><span class="pill bad">refuses to start</span></td></tr>
+        <tr><td>Wrong vector dimensions</td><td>Rejected before the write</td></tr>
+        <tr><td>Document unparseable</td><td><span class="pill warn">422</span></td></tr>
+        <tr><td>Crew fails or times out</td><td>Deterministic answer, <code>"engine":"deterministic"</code></td></tr>
+      </tbody>
+    </table>
+    <div class="card bad">
+      <h4>What this replaced</h4>
+      <p>An earlier version returned the prompt back as a fabricated “answer” when the model
+      was down, and a SHA-256 hash of the text as a fake 768-dim embedding when the embedding
+      model was missing — silently poisoning the vector store while reporting
+      <code>"status":"success"</code>.</p>
+    </div>
+    <p><em>An outage is better than a plausible lie, because an outage is visible.</em></p>
+  </div>
+  <footer><span>Reliability</span><span>10</span></footer>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Security</div>
+  <h2>Controls, and what they replaced</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <table>
+      <thead><tr><th>Concern</th><th>Control</th></tr></thead>
+      <tbody>
+        <tr><td>Unauthenticated access</td><td><code>X-API-Key</code>, constant-time compare, per-key rate limits</td></tr>
+        <tr class="hl"><td>Path traversal on upload</td><td>Basename only; resolved path asserted inside the data directory</td></tr>
+        <tr><td>Oversized uploads</td><td>Streamed with a hard byte cap; partial file removed</td></tr>
+        <tr><td>Prompt injection — user</td><td>Pattern screening before inference</td></tr>
+        <tr><td>Prompt injection — documents</td><td>Answer prompt treats content as quoted data</td></tr>
+        <tr class="hl"><td>PII leakage</td><td>Masked in the answer <strong>and</strong> in the returned sources</td></tr>
+        <tr><td>Agent over-reach</td><td>Tool allow-list enforced at call time</td></tr>
+        <tr><td>Container privilege</td><td>Non-root <code>USER</code></td></tr>
+      </tbody>
+    </table>
+    <p>The two highlighted rows were live vulnerabilities: an <strong>unauthenticated arbitrary
+    file write</strong>, and PII redacted in the answer but returned in the clear one field over.</p>
+  </div>
+  <footer><span>Security</span><span>11</span></footer>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Performance</div>
+  <h2>Honest numbers</h2>
+  <div class="rule"></div>
+  <div class="body">
+    <p class="sub">8 CPU cores · <code>llama3.2:3b</code> · no GPU</p>
+    <table>
+      <thead><tr><th>Operation</th><th>Latency</th></tr></thead>
+      <tbody>
+        <tr><td><code>POST /api/v1/search</code></td><td>~150 ms</td></tr>
+        <tr><td><code>POST /api/v1/chat</code> — deterministic</td><td>20–40 s</td></tr>
+        <tr><td><code>POST /api/v1/chat</code> — CrewAI, 4 agents</td><td>50–230 s</td></tr>
+        <tr><td>Ingestion, 18-page PDF</td><td>~40 s</td></tr>
+      </tbody>
+    </table>
+    <div class="card warn">
+      <h4>The finding that matters operationally</h4>
+      <p><strong>Ollama serves one request at a time by default.</strong> Concurrent chats queue,
+      and the queue — not the model — dominates apparent latency under load. Raise
+      <code>OLLAMA_NUM_PARALLEL</code>, use a GPU deployment, or switch to the deterministic
+      engine, which makes 2 model calls instead of 6–10.</p>
+    </div>
+    <p><strong>Known gaps:</strong> no schema migrations, single-tenant, regex-based PII,
+    lexical reranking rather than a cross-encoder.</p>
+  </div>
+  <footer><span>Performance</span><span>12</span></footer>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Try it</div>
+  <h2>Three commands</h2>
+  <div class="rule"></div>
+  <div class="body">
+<pre><span class="c"># 1. configure and start — models are pulled automatically</span>
+cp .env.example .env      <span class="c"># set POSTGRES_PASSWORD, API_KEYS, MCP_API_KEY</span>
+docker compose up -d --build
+
+<span class="c"># 2. index a document</span>
+curl -X POST localhost:8000/api/v1/ingestion/upload \
+  -H "X-API-Key: $KEY" -F "file=@handbook.pdf"
+
+<span class="c"># 3. ask</span>
+curl -X POST localhost:8000/api/v1/chat \
+  -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"question":"What happens when a certificate expires?"}'</pre>
+    <table>
+      <tbody>
+        <tr><td><strong>Swagger</strong></td><td><code>localhost:8000/docs</code></td>
+            <td><strong>Phoenix</strong></td><td><code>localhost:6006</code></td></tr>
+        <tr><td><strong>OpenWebUI</strong></td><td><code>localhost:3005</code></td>
+            <td><strong>MCP</strong></td><td><code>localhost:8001/mcp</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <footer><span>Try it</span><span>13</span></footer>
+</section>
+
+<!-- 14 -->
+<section class="slide title-slide">
+  <div class="stack">
+    <div class="kicker">Thank you</div>
+    <h1>Questions</h1>
+    <div class="rule"></div>
+    <div class="stats" style="margin-top:.5em;max-width:640px">
+      <div><div class="n">103</div><div class="l">tests</div></div>
+      <div><div class="n">16</div><div class="l">API operations</div></div>
+      <div><div class="n">8</div><div class="l">diagrams</div></div>
+      <div><div class="n">6</div><div class="l">MCP tools</div></div>
+    </div>
+    <div class="tech" style="margin-top:.6em">
+      doc/architecture.md &nbsp;·&nbsp; doc/api.md &nbsp;·&nbsp; doc/evaluation.md<br>
+      doc/operations.md &nbsp;·&nbsp; doc/security.md &nbsp;·&nbsp; doc/openclaw_mcp_setup.md
+    </div>
+  </div>
+  <footer><span>Document Search Platform</span><span>14</span></footer>
+</section>
+
+</div>
+<div id="bar"></div>
+<div class="hint">← → navigate · F fullscreen · P print</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const bar = document.getElementById('bar');
+  const hint = document.querySelector('.hint');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    location.hash = i + 1;
+  }
+  function next(){ show(i + 1); }
+  function prev(){ show(i - 1); }
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','PageDown',' ','Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft','PageUp','Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'f') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+    else if (e.key.toLowerCase() === 'p') window.print();
+  });
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('a, pre, table')) return;
+    (e.clientX > window.innerWidth * 0.35) ? next() : prev();
+  });
+
+  let touchX = null;
+  document.addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 45) (dx < 0 ? next() : prev());
+    touchX = null;
+  }, {passive:true});
+
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) && start > 0 ? start - 1 : 0);
+  setTimeout(() => { hint.style.transition = 'opacity 1s'; hint.style.opacity = '0'; }, 5000);
+</script>
+</body>
+</html>
